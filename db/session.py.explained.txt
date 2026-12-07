@@ -1,0 +1,71 @@
+FILE: session.py (corrected version)
+=====================================
+
+CODE
+----
+from sqlalchemy.ext.asyncio import (AsyncSession, async_sessionmaker)
+from db.engine import engine
+Session = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
+
+PURPOSE
+-------
+Creates a reusable session *factory* — an object that produces a new
+database session every time it's called. This is the standard,
+recommended pattern for managing sessions in async SQLAlchemy apps.
+
+TERMS USED
+----------
+
+1. AsyncSession (from sqlalchemy.ext.asyncio)
+   - The async version of SQLAlchemy's Session class. An instance
+     represents one "conversation" with the database: running queries,
+     adding objects, committing, rolling back, etc.
+   - Here it's not instantiated directly — it's passed as a
+     configuration value telling the factory what type of session to
+     produce.
+
+2. async_sessionmaker (from sqlalchemy.ext.asyncio)
+   - A factory class you configure once (with things like `bind` and
+     `class_`), and then *call* (e.g. `Session()`) whenever you need a
+     new session. Each call returns a fresh `AsyncSession` instance.
+   - This is the correct, intended way to manage sessions — unlike the
+     earlier version of this file, which tried to configure
+     `AsyncSession` directly instead of using this factory.
+
+3. bind=engine
+   - Tells the factory which database `engine` every session it
+     produces should use for its connections — here, the async MySQL
+     engine defined in `engine.py`.
+
+4. class_=AsyncSession
+   - Tells `async_sessionmaker` which session class to instantiate each
+     time it's called. Since we're in an async context, `AsyncSession`
+     is the correct choice (as opposed to the default synchronous
+     `Session` class).
+
+5. expire_on_commit=False
+   - By default, SQLAlchemy marks all objects attached to a session as
+     "expired" after `commit()`, meaning their attributes get reloaded
+     from the database the next time they're accessed.
+   - Setting this to `False` keeps attribute values available in memory
+     after commit without triggering a new query. This avoids errors in
+     async code, where an accidental lazy-load after commit can fail if
+     there's no active awaitable context to run it in.
+
+6. Session = async_sessionmaker(...)
+   - `Session` is now a callable factory, not a session itself. This
+     matches how it's used elsewhere in the project — e.g. in
+     `dependencies.py`:
+         with session() as session:
+             yield session
+     Calling `session()` (the factory) produces a new `AsyncSession`
+     each time, which is exactly what a per-request dependency needs.
+
+REMAINING NOTE
+---------------
+Since `AsyncSession` supports the async context manager protocol
+(`__aenter__` / `__aexit__`), the call site in `dependencies.py` should
+technically use `async with session() as session:` rather than plain
+`with`, to properly await connection setup/teardown. This file
+(`session.py`) itself is now correct; that's a note about how it's
+consumed elsewhere, not about this file.

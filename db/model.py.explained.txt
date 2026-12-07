@@ -1,0 +1,35 @@
+FILE: model.py
+===============
+
+PURPOSE
+-------
+A small "aggregator" file whose only job is to import all ORM model
+modules from around the project into one place.
+
+TERMS USED
+----------
+
+1. from account.User import model as user_model
+   - Imports the `model` module found inside an `account/User/`
+     package, and renames it locally to `user_model`.
+   - That module presumably defines the `User` table/class built on
+     top of `Base` (from base.py).
+
+2. from account.Refresh_token import model as ref_model
+   - Same pattern: imports the model module from
+     `account/Refresh_token/` and renames it to `ref_model`.
+   - Likely defines a `RefreshToken` table used for JWT/session refresh
+     tokens tied to a user.
+
+WHY THIS FILE MATTERS
+----------------------
+Even though `user_model` and `ref_model` are never directly used
+elsewhere in this file (no code calls them), the *import itself* is
+the point: it forces Python to load those model modules, which
+registers their table classes with SQLAlchemy's shared metadata
+(inherited from `Base` in base.py).
+
+This is a common pattern so that when you later run something like
+`Base.metadata.create_all(engine)` (to create tables) or use Alembic
+migrations, SQLAlchemy already knows about every table in the project
+— simply because this file was imported somewhere during startup.

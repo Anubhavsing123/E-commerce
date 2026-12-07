@@ -1,0 +1,56 @@
+FILE: dependencies.py
+======================
+
+PURPOSE
+-------
+Provides a FastAPI "dependency" that hands each request a database
+session, and closes/manages it automatically.
+
+TERMS USED
+----------
+
+1. AsyncGenerator (from collections.abc)
+   - A typing annotation describing a function that is both async and
+     a generator — i.e. it uses `async def` plus `yield`.
+   - `AsyncGenerator[AsyncSession | None]` means: "this generator yields
+     values of type AsyncSession (or None)".
+
+2. AsyncSession (from sqlalchemy.ext.asyncio)
+   - SQLAlchemy's async version of a database Session — the object you
+     use to run queries, add/commit/rollback changes, all with `await`.
+
+3. Annotated (from typing)
+   - Lets you attach extra metadata to a type hint without changing the
+     type itself. FastAPI uses this metadata (here, `Depends(...)`) to
+     know how to resolve the value at request time.
+
+4. Depends (from fastapi)
+   - FastAPI's dependency-injection helper. When a route parameter is
+     typed with `Depends(some_function)`, FastAPI calls that function
+     for you and injects its return/yielded value into the route.
+
+5. async def get_db() -> AsyncGenerator[...]:
+   - An async generator function. Using `yield` here (instead of
+     `return`) lets FastAPI run setup code before the yield and
+     teardown/cleanup code after the route finishes — this is the
+     standard "yield dependency" pattern for DB sessions per request.
+
+6. SessionDep = Annotated[AsyncSession, Depends(get_db)]
+   - A reusable type alias. Instead of writing
+     `db: AsyncSession = Depends(get_db)` in every route, you can write
+     `db: SessionDep` and get the same behavior.
+
+POTENTIAL ISSUE TO BE AWARE OF
+-------------------------------
+The line:
+    with session() as session:
+        yield session
+reuses the name `session` for both the imported session-factory
+(`from db.session import session`) and the local variable inside the
+`with` block. This works in Python (the local name shadows the import
+within the function), but it's confusing to read and can cause bugs if
+you later need to reference the original factory inside this function.
+Also, since `get_db` is `async def`, the context manager here should
+typically be `async with` (an async session factory/context manager)
+rather than plain `with`, unless `session()` specifically returns a
+synchronous context manager that's still safe to use this way.

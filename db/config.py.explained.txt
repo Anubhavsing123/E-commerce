@@ -1,0 +1,40 @@
+FILE: config.py
+================
+
+PURPOSE
+-------
+Loads database connection settings from environment variables (or a
+.env file) so secrets/config aren't hardcoded into the source code.
+
+TERMS USED
+----------
+
+1. python-decouple (`from decouple import config`)
+   - A library that separates configuration from code.
+   - It reads values from a `.env` file or actual OS environment
+     variables, falling back to OS env vars if no .env value is found.
+   - Helps keep secrets (passwords, hostnames) out of version control.
+
+2. config("HOST")
+   - Calls decouple's `config()` function, which looks up the key
+     "HOST" from the .env file / environment and returns it as a string.
+
+3. config("PORT", cast=int)
+   - `cast=int` tells decouple to convert the raw string value (e.g. "3306")
+     into an actual Python int, since env vars are always strings by default.
+
+4. Variables defined:
+   - Host        -> database server hostname/IP
+   - port        -> database server port number (as int)
+   - username    -> DB login username
+   - password    -> DB login password
+   - db_name     -> the name of the database/schema to connect to
+   - ca_path     -> filesystem path to a Certificate Authority (CA) file,
+                    used later to verify the DB server's SSL certificate
+
+NOTE
+----
+By Python convention, module-level constants are usually written in
+ALL_CAPS (e.g. `HOST`, `PORT`) to distinguish them from ordinary
+variables — here they use mixed case, which is a minor style
+inconsistency but doesn't affect functionality.

@@ -1,0 +1,27 @@
+SQL some definitions
+pool_pre_ping=True = checks whether a pooled DB connection is alive before using it.
+pool_recycle=Number-> specifies the maximum age, in seconds, of a database connection in the connection pool before SQLAlchemy recycles (replaces) it.
+async_sessionmaker is a factory that creates new AsyncSession objects for interacting with the database asynchronously.
+bind specifies the database engine that the session will use to obtain database connections.
+In simple terms:
+bind = the database engine attached to the session factory.
+class_ specifies which session class async_sessionmaker should create.
+ In simple terms:
+class_ = the class of session objects that the factory will create.
+expire_on_commit controls whether SQLAlchemy expires an ORM object's loaded attributes after commit() is completed.
+
+Summary
+| Term                     | Definition                                                |
+| ------------------------ | --------------------------------------------------------- |
+| `async_sessionmaker`     | Factory for creating async database sessions              |
+| `bind`                   | Specifies the engine the sessions use                     |
+| `class_`                 | Specifies the session class to create                     |
+| `AsyncSession`           | SQLAlchemy's asynchronous ORM session                     |
+| `expire_on_commit`       | Controls whether ORM objects are expired after `commit()` |
+| `expire_on_commit=False` | Keep loaded object attributes available after commit      |
+Taken from alembic/env.py
+  compare_type=True tells Alembic to compare the data types of columns in your SQLAlchemy models with the data types of columns in the database when generating migrations.
+In simple words:
+
+“Check whether the column data types have changed.”
+extra="ignore" applies only to input fields that are not defined in the schema.

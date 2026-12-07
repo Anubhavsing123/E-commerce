@@ -1,0 +1,32 @@
+FILE: base.py
+==============
+
+PURPOSE
+-------
+Defines the shared "Base" class that every SQLAlchemy ORM model in the
+project will inherit from. This is a standard SQLAlchemy 2.0 setup file.
+
+TERMS USED
+----------
+
+1. DeclarativeBase (from sqlalchemy.orm)
+   - The modern (SQLAlchemy 2.0+) base class used to define ORM models.
+   - Any class that inherits from it can be mapped to a database table
+     using type-annotated class attributes (e.g. `id: Mapped[int]`).
+   - It replaces the older `declarative_base()` factory function style.
+
+2. AsyncAttrs (from sqlalchemy.ext.asyncio)
+   - A mixin class that adds an `.awaitable_attrs` accessor to your models.
+   - Normally, accessing a lazy-loaded relationship/attribute on an ORM
+     object triggers a synchronous DB call, which isn't allowed in async
+     code. AsyncAttrs lets you do `await my_object.awaitable_attrs.some_field`
+     to safely load that data asynchronously.
+
+3. class Base(AsyncAttrs, DeclarativeBase): pass
+   - Combines both mixins via multiple inheritance to create one base
+     class with:
+     a) ORM mapping capability (from DeclarativeBase)
+     b) Async-safe attribute loading (from AsyncAttrs)
+   - `pass` means no extra behavior is added — it's purely a combination.
+   - Every model in the app (User, Refresh_token, etc.) should inherit
+     from this Base so they share the same metadata registry.

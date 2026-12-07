@@ -1,0 +1,41 @@
+FILE: engine.py
+================
+
+PURPOSE
+-------
+Creates the SQLAlchemy async "engine" — the object that manages the
+actual pool of connections to the MySQL database, including SSL setup.
+
+TERMS USED
+----------
+
+1. create_async_engine (from sqlalchemy.ext.asyncio)
+   - Factory function that builds an async-capable SQLAlchemy Engine.
+   - The engine manages a pool of connections and knows how to speak to
+     the database using the async driver specified in the connection URL.
+
+2. ssl module (Python standard library)
+   - Used to configure secure (encrypted) connections.
+
+3. ssl.create_default_context(cafile=ca_path)
+   - Creates an SSLContext object configured with sensible secure
+     defaults (certificate verification enabled, modern protocols).
+   - `cafile=ca_path` tells it to trust the Certificate Authority
+     certificate located at `ca_path`, so it can verify that the MySQL
+     server's certificate was issued by a trusted authority.
+
+4. DB_url (connection string)
+   - Format: `mysql+aiomysql://username:password@host:port/db_name`
+   - `mysql+aiomysql` tells SQLAlchemy to use MySQL as the database
+     dialect and `aiomysql` as the async driver (DBAPI) to talk to it.
+   - aiomysql is an asyncio-compatible MySQL client library.
+
+5. connect_args={"ssl": ssl_context}
+   - Extra keyword arguments passed directly to the underlying DBAPI's
+     `connect()` call (aiomysql's connect function here).
+   - Passing the ssl_context this way enables an encrypted connection
+     to the MySQL server using the CA cert configured above.
+
+6. engine = create_async_engine(DB_url, connect_args={...})
+   - The final engine object, imported elsewhere (e.g. in
+     dependencies.py) to build sessions from.
